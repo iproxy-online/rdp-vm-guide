@@ -167,6 +167,9 @@ write_files:
           # a layout indicator (xfce4-xkb-plugin is installed but not on the
           # panel by default). Ship a system panel default with the xkb plugin
           # already placed; otherwise users have to right-click → Add New Items.
+          # The xkb plugin sits in the tray cluster (right after the systray)
+          # and shows the layout as text ("us") not a small flag, so users
+          # notice it and open Settings → Keyboard to add their own layout.
           # Existing per-user xfce4-panel.xml wins over this.
           - name: System XFCE panel default — ship version with xkb plugin
             ansible.builtin.copy:
@@ -196,11 +199,11 @@ write_files:
                         <value type="int" value="4"/>
                         <value type="int" value="5"/>
                         <value type="int" value="6"/>
+                        <value type="int" value="19"/>
                         <value type="int" value="7"/>
                         <value type="int" value="8"/>
                         <value type="int" value="9"/>
                         <value type="int" value="10"/>
-                        <value type="int" value="19"/>
                       </property>
                     </property>
                     <property name="panel-2" type="empty">
@@ -269,7 +272,38 @@ write_files:
                     </property>
                     <property name="plugin-17" type="string" value="separator"/>
                     <property name="plugin-18" type="string" value="directorymenu"/>
-                    <property name="plugin-19" type="string" value="xkb"/>
+                    <property name="plugin-19" type="string" value="xkb">
+                      <property name="display-type" type="uint" value="1"/>
+                    </property>
+                  </property>
+                </channel>
+
+          # Ship a single-workspace default via /etc/skel so new users inherit
+          # it (with correct ownership) at account creation. xfwm4 defaults to
+          # 4 workspaces; RDP users rarely need more than one. /etc/skel is used
+          # rather than /etc/xdg because Ubuntu's XDG_CONFIG_DIRS doesn't
+          # reliably read xfconf defaults from /etc/xdg. Users can still change
+          # the count in Settings → Workspaces; the panel/pager is unaffected.
+          - name: Ensure /etc/skel XFCE xfconf dir exists
+            ansible.builtin.file:
+              path: /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml
+              state: directory
+              owner: root
+              group: root
+              mode: "0755"
+
+          - name: System XFCE default — single workspace (via /etc/skel)
+            ansible.builtin.copy:
+              dest: /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml
+              owner: root
+              group: root
+              mode: "0644"
+              content: |
+                <?xml version="1.0" encoding="UTF-8"?>
+
+                <channel name="xfwm4" version="1.0">
+                  <property name="general" type="empty">
+                    <property name="workspace_count" type="int" value="1"/>
                   </property>
                 </channel>
 
